@@ -5,6 +5,7 @@ import { buildBillPaymentPayload } from './promptpay.ts';
 import { receiptFlex, type LineClient } from './line.ts';
 import { can, type StaffUser } from './auth.ts';
 import { HttpError } from './houses.ts';
+import { linkHouse } from './links.ts';
 import {
   currentPeriod, dueDateOf, fiscalYearBE, fiscalYearPeriods, formatAddress, formatReceiptNo, periodsSummary, randomRef,
 } from './util.ts';
@@ -12,8 +13,6 @@ import type { BankPayment } from './bank/adapter.ts';
 import type { Config } from './config.ts';
 import type { Db, Q } from './db.ts';
 
-export const CONSENT_VERSION = '1.0';
-const MAX_LINKS = 20;
 
 export interface Selection {
   invoiceIds: string[];
@@ -100,15 +99,8 @@ export class PaymentService {
     const r = await this.db.query(`SELECT h.id FROM invoices i JOIN houses h ON h.id=i.house_id WHERE h.code=$1 AND h.active AND i.invoice_no=$2`, [code, invoiceNo.trim().toUpperCase()]);
     const houseId = r.rows[0]?.id;
     if (!houseId) throw new HttpError(404, 'รหัสผู้ชำระหรือเลขที่ใบแจ้งหนี้ไม่ถูกต้อง');
-    const linked = await this.linked(lineUserId);
-    if (!linked.some((l) => l.id === houseId) && linked.length >= MAX_LINKS) throw new HttpError(409, `ผูกได้สูงสุด ${MAX_LINKS} บัญชี`);
-    const clean = label.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 30) || `บัญชี ${code}`;
-    await this.db.query(
-      `INSERT INTO line_links(line_user_id, house_id, label, consent_version) VALUES ($1,$2,$3,$4)
-       ON CONFLICT (line_user_id, house_id) DO UPDATE SET label=$3, consent_version=$4`,
-      [lineUserId, houseId, clean, CONSENT_VERSION],
-    );
-    await this.audit(`line:${lineUserId}`, 'LINK', code, { consent: CONSENT_VERSION });
+    const clean = label.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 30) || `บ้าน ${code}`;
+    await linkHouse(this.db, lineUserId, houseId, clean, 'INVOICE_NO');
     return this.accountsFor(lineUserId);
   }
 
@@ -302,6 +294,38 @@ export class PaymentService {
       changeSatang: receivedSatang - order.amountSatang,
       lineNotified,
     };
+  }
+
+  /** เคาน์เตอร์: สร้าง QR พร้อมเพย์บนจอให้ผู้ชำระสแกนจ่าย (ธนาคารแจ้งผลผ่าน callback) */
+  async counterQr(staff: StaffUser, sel: Selection) {
+    const q = await this.resolve(sel, null);
+    const order = await this.createOrder('K', `staff:${staff.id}`, q.items);
+    const payload = buildBillPaymentPayload({ billerId: this.cfg.billerId, ref1: order.orderNo, amountSatang: order.amountSatang });
+    await this.audit(`staff:${staff.id}`, 'COUNTER_QR', order.orderNo, { n: q.items.length });
+    return {
+      orderNo: order.orderNo, amountSatang: order.amountSatang, items: q.items.map(publicItem), payload,
+      qrDataUrl: await QRCode.toDataURL(payload, { errorCorrectionLevel: 'M', margin: 2, width: 420 }),
+      expiresAt: new Date(Date.now() + this.cfg.qrTtlMinutes * 60_000).toISOString(),
+    };
+  }
+
+  /** สถานะคำสั่งชำระ + ใบเสร็จ (เจ้าหน้าที่) */
+  async staffOrder(orderNo: string) {
+    const o = (await this.db.query(`SELECT id, order_no AS "orderNo", status, amount_satang AS "amountSatang" FROM orders WHERE order_no=$1`, [orderNo])).rows[0];
+    if (!o) throw new HttpError(404, 'ไม่พบรายการ');
+    const r = await this.db.query(
+      `SELECT r.receipt_no AS "receiptNo", h.code AS "payerCode", r.amount_satang AS "amountSatang", array_agg(i.period ORDER BY i.period) AS periods
+       FROM receipts r JOIN houses h ON h.id=r.house_id JOIN receipt_items i ON i.receipt_no=r.receipt_no
+       WHERE r.order_id=$1 AND r.voided_at IS NULL GROUP BY r.receipt_no, h.code ORDER BY r.receipt_no`, [o.id]);
+    return { orderNo: o.orderNo, status: o.status, amountSatang: o.amountSatang, receipts: r.rows.map((x) => ({ ...x, verifyUrl: this.verifyUrl(x.receiptNo) })) };
+  }
+
+  /** โหมดสาธิต: จำลองธนาคารแจ้งชำระสำเร็จ */
+  async demoPay(orderNo: string) {
+    const o = (await this.db.query(`SELECT amount_satang FROM orders WHERE order_no=$1`, [orderNo])).rows[0];
+    if (!o) throw new HttpError(404, 'ไม่พบรายการ');
+    const r = await this.handleBankPayment({ txnId: 'DEMO' + randomRef(12), billerId: this.cfg.billerId, ref1: orderNo, ref2: '', amountSatang: o.amount_satang, paidAt: new Date().toISOString(), channel: 'QR' });
+    return { result: r.kind };
   }
 
   /** ออกใบแจ้งหนี้ประจำงวดให้ทุกบ้านที่ใช้งานและมีอัตรา */

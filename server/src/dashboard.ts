@@ -29,6 +29,7 @@ export class DashboardService {
     const houses = (await this.db.query(`SELECT * FROM (${HOUSE_SELECT}) x WHERE active`, statusParams())).rows;
     const all = (await this.db.query(`SELECT count(*)::int AS n FROM houses`)).rows[0].n;
     const pending = (await this.db.query(`SELECT count(DISTINCT house_id)::int AS n FROM house_changes WHERE status='PENDING'`)).rows[0].n;
+    const pendingLinks = (await this.db.query(`SELECT count(*)::int AS n FROM link_requests WHERE status='PENDING'`)).rows[0].n;
 
     const monthly = (await this.db.query(
       `SELECT period, sum(amount_satang)::int AS inv, COALESCE(sum(amount_satang) FILTER (WHERE status='PAID'),0)::int AS paid
@@ -59,6 +60,7 @@ export class DashboardService {
 
     return {
       fy,
+      pendingLinkRequests: pendingLinks,
       houses: {
         total: all,
         active: houses.length,

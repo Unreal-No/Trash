@@ -280,7 +280,7 @@ export class HouseService {
     const params: unknown[] = [];
     const w = this.where({ ...f, houseNo }, params);
     const r = await this.db.query(
-      `SELECT code, house_no AS "houseNo", moo, soi, road, community, subdistrict, owner_name_enc, category
+      `SELECT code, house_no AS "houseNo", moo, soi, road, community, subdistrict, owner_name_enc, category, (phone_enc IS NOT NULL) AS "hasPhone"
        FROM houses h WHERE active AND ${w.join(' AND ')} ORDER BY community, road, soi LIMIT 20`, params);
     return {
       items: r.rows.map(({ owner_name_enc, ...h }) => ({ ...h, address: formatAddress(h), ownerMasked: owner_name_enc ? maskName(this.dec(owner_name_enc)) : '-' })),

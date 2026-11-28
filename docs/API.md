@@ -91,3 +91,33 @@
 | | | |
 |---|---|---|
 | POST | `/api/bank/callback` | header `x-bank-timestamp`, `x-bank-signature` = hex HMAC-SHA256(secret, `ts.rawBody`) · body `{txnId,billerId,ref1,amount,paidAt,channel}` |
+
+---
+## เพิ่มเติม (v3): ผูกบ้านโดยไม่ต้องรู้เลขใบแจ้งหนี้ + เคาน์เตอร์สแกน/QR
+
+permission ใหม่ `link.manage` (อนุมัติคำขอผูก LINE / สร้าง QR ผูกบ้าน): ADMIN, SUPERVISOR, CASHIER
+
+### ประชาชนผูกบ้านได้ 4 ทาง
+| ทาง | API |
+|---|---|
+| 1. เบอร์โทร 4 ตัวท้ายที่ลงทะเบียนไว้ (ทันที) | `POST /api/liff/accounts/verify-phone` `{payerCode, phoneLast4, label, consent:true}` → เหมือน GET accounts · 400 บ้านไม่มีเบอร์ / เบอร์ไม่ตรง · 429 ผิดเกิน 5 ครั้ง/ชม./บ้าน |
+| 2. ส่งคำขอให้เจ้าหน้าที่อนุมัติ | `POST /api/liff/link-requests` `{payerCode, label, relation:'OWNER'|'FAMILY'|'TENANT'|'OTHER', note, contactPhone, consent:true}` → `{request}` · `GET /api/liff/link-requests` → `{items:[{id,payerCode,address,label,relation,status:'PENDING'|'APPROVED'|'REJECTED',createdAt,reviewNote}]}` · อนุมัติแล้วแจ้งเตือนทาง LINE |
+| 3. สแกน QR ที่เคาน์เตอร์ | เปิด LIFF ด้วย `?link=<token>` → `GET /api/liff/link-token/:token` → `{payerCode,address,expiresAt}` → `POST /api/liff/accounts/by-token` `{token,label,consent:true}` → เหมือน GET accounts (token ใช้ได้ครั้งเดียว 15 นาที) |
+| 4. เลขที่ใบแจ้งหนี้ (เดิม) | `POST /api/liff/accounts` |
+
+- ผลค้นหา `GET /api/liff/houses/search` เพิ่ม `hasPhone:boolean`
+- บัตรผู้ชำระ (ให้เจ้าหน้าที่สแกนที่เคาน์เตอร์): `GET /api/liff/accounts/:code/card` → `{text:'TRASHPAY:<code>', qrDataUrl}`
+
+### เจ้าหน้าที่
+| | | |
+|---|---|---|
+| GET | `/api/staff/link-requests?status=PENDING` | `{items:[{id,payerCode,houseId,address,ownerName,label,relation,note,contactPhone,status,createdAt}]}` (`link.manage`) |
+| POST | `/api/staff/link-requests/:id` | `{decision:'APPROVE'|'REJECT', note}` |
+| POST | `/api/staff/houses/:id/link-token` | `{token,url,qrDataUrl,expiresAt}` — QR ให้ประชาชนสแกนด้วย LINE เพื่อผูกบ้าน (`link.manage`) |
+| GET | `/api/staff/resolve?text=` | แปลงข้อความที่สแกน (`TRASHPAY:<code>`, รหัสผู้ชำระ, เลขใบแจ้งหนี้, URL ที่มีรหัส) → `{payerCode}` · 404 ไม่พบ |
+| POST | `/api/staff/counter/qr` | `{invoiceIds,years}` → `{orderNo,amountSatang,items,payload,qrDataUrl,expiresAt}` — QR พร้อมเพย์ให้ผู้ชำระสแกนจ่ายที่เคาน์เตอร์ (`payment.cash`) |
+| GET | `/api/staff/orders/:orderNo` | `{orderNo,status,amountSatang,receipts:[{receiptNo,payerCode,amountSatang,periods,verifyUrl}]}` (ใช้ polling หลังแสดง QR) |
+| GET | `/api/staff/dashboard` | เพิ่ม `pendingLinkRequests` |
+
+### โหมดสาธิตเท่านั้น
+`POST /api/demo/pay` `{orderNo}` → จำลองธนาคารแจ้งชำระสำเร็จ (ไม่มีใน production) · `/api/config` มี `demo:true`

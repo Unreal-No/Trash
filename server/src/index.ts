@@ -23,7 +23,7 @@ if (cfg.demo) {
   console.log('\n=== โหมดสาธิต (ข้อมูลสมมติ) ===');
   console.log(`หลังบ้าน:  ${cfg.baseUrl}/admin/`);
   for (const u of DEMO_USERS) console.log(`  ${u.username.padEnd(8)} / ${u.password.padEnd(11)} ${u.name}`);
-  console.log(`ประชาชน:  ${cfg.baseUrl}/liff/  (ผูกด้วย A0001 / INV256911001)`);
+  console.log(`ประชาชน:  ${cfg.baseUrl}/liff/  (ค้นบ้านเลขที่ 99/1 แล้วยืนยันเบอร์ 4 ตัวท้าย 5678 · หรือ A0001 / INV256911001)`);
 } else {
   // ผู้ดูแลคนแรก: ตั้ง ADMIN_USERNAME / ADMIN_PASSWORD ตอนเริ่มระบบครั้งแรก
   const auth = new AuthService(db);

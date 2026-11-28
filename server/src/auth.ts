@@ -14,6 +14,7 @@ export const PERMISSIONS = {
   'house.write': ['ADMIN', 'SUPERVISOR', 'SURVEYOR'],
   'house.verify': ['ADMIN', 'SUPERVISOR'],
   'payment.cash': ['ADMIN', 'CASHIER'],
+  'link.manage': ['ADMIN', 'SUPERVISOR', 'CASHIER'],
   'dashboard.read': ['ADMIN', 'SUPERVISOR', 'CASHIER', 'VIEWER'],
   'map.read': ALL,
   'report.read': ['ADMIN', 'SUPERVISOR', 'VIEWER'],

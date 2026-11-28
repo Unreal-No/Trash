@@ -78,6 +78,9 @@ export async function seedDemo(db: Db, cfg: Config) {
   await add('A0002', '12', AREAS[1]!, null, false, 'INV256911002');
   await add('B0001', '5/7', AREAS[2]!, 'สถานี 1', true, 'INV256911003');
 
+  // เบอร์โทรที่รู้ค่า สำหรับทดลองยืนยันด้วยเบอร์ 4 ตัวท้าย (5678)
+  await db.query(`UPDATE houses SET phone_enc=$1 WHERE code IN ('A0001','A0002','B0001')`, [encrypt('0812345678', k)]);
+
   let n = 1;
   for (const a of AREAS) {
     // มีบ้านเลขที่ 3, 13, 30, 3/1 เพื่อสาธิตการค้นหาแบบตรงตัว
@@ -107,5 +110,9 @@ export async function seedDemo(db: Db, cfg: Config) {
     await db.query(`INSERT INTO house_changes(house_id, staff_id, action, before, after, status) VALUES ($1,$2,'UPDATE',$3::jsonb,$4::jsonb,'PENDING')`,
       [h.id, ids.survey, JSON.stringify({ note: null }), JSON.stringify({ note: 'สำรวจพบเปิดร้านค้าเพิ่ม' })]);
   }
+  // คำขอผูก LINE ที่รอเจ้าหน้าที่อนุมัติ
+  for (const [i, h] of houses.slice(20, 22).entries())
+    await db.query(`INSERT INTO link_requests(line_user_id, house_id, label, relation, note, contact_phone_enc) VALUES ($1,$2,$3,$4,$5,$6)`,
+      [`DEMO-REQ-${i}`, h.id, i ? 'บ้านแม่' : 'บ้านฉัน', i ? 'FAMILY' : 'OWNER', i ? 'จ่ายแทนคุณแม่' : 'ไม่มีใบแจ้งหนี้', encrypt(`09${Math.floor(rnd() * 1e8).toString().padStart(8, '0')}`, k)]);
   return { houses: houses.length };
 }

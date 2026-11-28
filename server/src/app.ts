@@ -6,6 +6,7 @@ import { BankAuthError, parseBankPayment, verifyBankRequest } from './bank/adapt
 import { DashboardService } from './dashboard.ts';
 import { HouseService, HttpError } from './houses.ts';
 import { verifyLineSignature, type IdTokenVerifier, type LineClient } from './line.ts';
+import { LinkService } from './links.ts';
 import { PaymentService, parseSelection } from './payments.ts';
 import { SettingsService } from './settings.ts';
 import type { Config } from './config.ts';
@@ -45,6 +46,7 @@ export function createApp({ cfg, db, line, verifyIdToken }: Deps) {
   const houses = new HouseService(db, cfg.dataKey, settings);
   const pay = new PaymentService(db, cfg, line, async () => (await settings.get()).municipality.name);
   const dash = new DashboardService(db, settings, houses);
+  const links = new LinkService(db, cfg, line);
 
   const app = express();
   app.set('trust proxy', process.env.TRUST_PROXY ?? 'loopback');
@@ -59,6 +61,8 @@ export function createApp({ cfg, db, line, verifyIdToken }: Deps) {
   // ไลบรารีแผนที่/กราฟ เสิร์ฟจากเครื่องเอง (ใช้ได้แม้อินเทอร์เน็ตไม่เสถียร)
   app.use('/vendor/leaflet', express.static(path.join(root, 'node_modules/leaflet/dist'), { maxAge: '7d' }));
   app.use('/vendor/chart.js', express.static(path.join(root, 'node_modules/chart.js/dist'), { maxAge: '7d' }));
+  app.use('/vendor/fonts', express.static(path.join(root, 'node_modules/@fontsource/ibm-plex-sans-thai/files'), { maxAge: '30d' }));
+  app.use('/vendor/jsqr', express.static(path.join(root, 'node_modules/jsqr/dist'), { maxAge: '7d' }));
   app.get('/', (_req, res) => res.redirect('/admin/'));
   app.get('/healthz', (_req, res) => void res.json({ ok: true }));
 
@@ -111,7 +115,23 @@ export function createApp({ cfg, db, line, verifyIdToken }: Deps) {
   liff.post('/orders', rateLimit(20, 10 * 60_000, perUser), wrap(async (req, res) => res.json(await pay.createQrOrder(res.locals.lineUserId, parseSelection(req.body)))));
   liff.get('/orders/:no', wrap(async (req, res) => res.json(await pay.orderStatus(res.locals.lineUserId, String(req.params.no)))));
   liff.get('/receipts', wrap(async (_req, res) => res.json(await pay.receiptsFor(res.locals.lineUserId))));
+  // ผูกบ้านโดยไม่ต้องรู้เลขใบแจ้งหนี้
+  liff.post('/accounts/verify-phone', rateLimit(10, 10 * 60_000, perUser), wrap(async (req, res) => {
+    await links.verifyPhone(res.locals.lineUserId, req.body ?? {});
+    res.json(await pay.accountsFor(res.locals.lineUserId));
+  }));
+  liff.post('/link-requests', rateLimit(10, 60 * 60_000, perUser), wrap(async (req, res) => res.json(await links.createRequest(res.locals.lineUserId, req.body ?? {}))));
+  liff.get('/link-requests', wrap(async (_req, res) => res.json(await links.myRequests(res.locals.lineUserId))));
+  liff.get('/link-token/:token', rateLimit(30, 10 * 60_000, perUser), wrap(async (req, res) => res.json(await links.previewToken(String(req.params.token)))));
+  liff.post('/accounts/by-token', rateLimit(10, 10 * 60_000, perUser), wrap(async (req, res) => {
+    await links.linkByToken(res.locals.lineUserId, req.body ?? {});
+    res.json(await pay.accountsFor(res.locals.lineUserId));
+  }));
+  liff.get('/accounts/:code/card', wrap(async (req, res) => res.json(await links.card(res.locals.lineUserId, String(req.params.code)))));
   app.use('/api/liff', liff);
+
+  // โหมดสาธิตเท่านั้น: จำลองธนาคารแจ้งชำระ
+  if (cfg.demo) app.post('/api/demo/pay', wrap(async (req, res) => res.json(await pay.demoPay(String(req.body?.orderNo ?? '')))));
 
   // ---------- ธนาคาร ----------
   app.post('/api/bank/callback', wrap(async (req, res) => {
@@ -181,6 +201,12 @@ export function createApp({ cfg, db, line, verifyIdToken }: Deps) {
     if (typeof receivedSatang !== 'number') throw new HttpError(400, 'ข้อมูลไม่ครบ');
     res.json(await pay.counterPay(me(res), parseSelection(req.body), receivedSatang));
   }));
+  staff.post('/counter/qr', need('payment.cash'), wrap(async (req, res) => res.json(await pay.counterQr(me(res), parseSelection(req.body)))));
+  staff.get('/orders/:no', need('payment.cash'), wrap(async (req, res) => res.json(await pay.staffOrder(String(req.params.no)))));
+  staff.get('/resolve', need('house.read'), wrap(async (req, res) => res.json(await links.resolve(req.query.text))));
+  staff.get('/link-requests', need('link.manage'), wrap(async (req, res) => res.json(await links.staffRequests(req.query.status))));
+  staff.post('/link-requests/:id', need('link.manage'), wrap(async (req, res) => res.json(await links.review(Number(req.params.id), req.body?.decision, req.body?.note, me(res)))));
+  staff.post('/houses/:id/link-token', need('link.manage'), wrap(async (req, res) => res.json(await links.createToken(String(req.params.id), me(res)))));
   staff.post('/billing/generate', need('billing.manage'), wrap(async (req, res) => res.json(await pay.generateBilling(me(res), String(req.body?.period ?? '')))));
 
   // Dashboard / แผนที่ / รายงาน
