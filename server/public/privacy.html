@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>นโยบายคุ้มครองข้อมูลส่วนบุคคล</title>
+<link rel="stylesheet" href="/assets/ui.css">
+<style>
+body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+.appbar{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--border);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.appbar-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.mono{width:40px;height:40px;border-radius:var(--r);background:var(--brand);color:var(--text-inv);display:grid;place-items:center;flex:none}
+.mono .icon{width:22px;height:22px}
+.ttl{font-weight:600;font-size:var(--fs-md);line-height:1.3}.sub{font-size:var(--fs-sm);color:var(--text-3);line-height:1.3}
+main{max-width:720px;margin:0 auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:12px}
+section{padding:16px 20px}
+h2{font-size:var(--fs-md);margin-bottom:8px}
+section p+p{margin-top:8px}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+section p,section li{color:var(--text-2);line-height:1.7}
+</style>
+</head>
+<body>
+<header class="appbar"><div class="appbar-in">
+<div class="mono"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-shield-check"></use></svg></div>
+<div><div class="ttl">นโยบายคุ้มครองข้อมูลส่วนบุคคล</div><div class="sub">PDPA · ค่าธรรมเนียมเก็บขยะ</div></div>
+</div></header>
+<main>
+<section class="card"><h2>1. ข้อมูลที่เก็บรวบรวม</h2><ul>
+<li>ชื่อ-นามสกุล</li><li>ที่อยู่จัดเก็บขยะ ได้แก่ บ้านเลขที่ ซอย ถนน ชุมชน และพิกัดบ้าน</li><li>เบอร์โทรศัพท์</li><li>LINE userId</li><li>ประวัติการชำระเงิน</li></ul></section>
+<section class="card"><h2>2. วัตถุประสงค์</h2><p>เพื่อเรียกเก็บและออกใบเสร็จค่าธรรมเนียมการจัดเก็บขยะ รวมถึงแจ้งสถานะการชำระเงินผ่าน LINE ข้อมูลที่อยู่ (บ้านเลขที่/ซอย/ถนน/ชุมชน/พิกัดบ้าน) เก็บเพื่อการจัดเก็บค่าธรรมเนียมและการวางแผนเส้นทางจัดเก็บขยะ</p>
+<p>การค้นหาบ้านในระบบ LINE จะแสดงชื่อเจ้าของบ้านแบบปกปิดบางส่วนเท่านั้น การเข้าถึงข้อมูลโดยเจ้าหน้าที่แบ่งตามบทบาทหน้าที่ และมีการบันทึกประวัติการเข้าถึง</p></section>
+<section class="card"><h2>3. ระยะเวลาการเก็บรักษา</h2><p>เอกสารทางการเงิน (ใบแจ้งหนี้และใบเสร็จ) เก็บรักษา 10 ปี ตามระเบียบที่เกี่ยวข้อง ส่วนข้อมูลการเชื่อมบัญชี LINE จะถูกลบเมื่อท่านยกเลิกการเชื่อมบัญชี</p></section>
+<section class="card"><h2>4. สิทธิของเจ้าของข้อมูล</h2><ul>
+<li>สิทธิเข้าถึงข้อมูลของตนเอง</li><li>สิทธิขอแก้ไขข้อมูลให้ถูกต้อง</li>
+<li>สิทธิขอลบข้อมูล หรือยกเลิกการเชื่อมบัญชี LINE ได้ด้วยตนเองในแอป</li>
+<li>สิทธิถอนความยินยอมเมื่อใดก็ได้</li></ul></section>
+<section class="card"><h2>5. ช่องทางติดต่อ</h2><p>เจ้าหน้าที่คุ้มครองข้อมูลส่วนบุคคล (DPO) เทศบาล [ระบุชื่อเทศบาล]<br>โทร: [ระบุเบอร์โทร] &nbsp; อีเมล: [ระบุอีเมล]</p></section>
+</main>
+</body>
+</html>
