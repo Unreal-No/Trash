@@ -12,7 +12,7 @@ const TEMPLATES = (() => {
 
   /* ---------------- 1. Icon: halftone portrait + red reveal boxes ---------------- */
   const icon = {
-    id: "icon", name: "Icon", th: "ฮาล์ฟโทนขาวดำ กรอบแดงเน้นตา-ปาก", a: "#d7262e",
+    id: "icon", cat: "print", name: "Icon", th: "ฮาล์ฟโทนขาวดำ กรอบแดงเน้นตา-ปาก", a: "#d7262e",
     fields: [
       { k: "name", g: 1 },
       { k: "tag1", l: "ป้ายบรรทัด 1", d: "THE DENIM ISSUE" },
@@ -91,7 +91,7 @@ const TEMPLATES = (() => {
 
   /* ---------------- 2. Motion: giant word behind, motion smear ---------------- */
   const motion = {
-    id: "motion", name: "Motion", th: "คำยักษ์หลังตัว + เอฟเฟกต์ภาพไหว", a: "#4338ff",
+    id: "motion", cat: "mag", name: "Motion", th: "คำยักษ์หลังตัว + เอฟเฟกต์ภาพไหว", a: "#4338ff",
     fields: [
       { k: "title", l: "คำใหญ่", d: "MOTION" },
       { k: "kick", l: "หัวเรื่องเล็ก", d: "SUBCULTURE / FASHION / CULTURE" },
@@ -152,7 +152,7 @@ const TEMPLATES = (() => {
 
   /* ---------------- 3. Repeat: repeated word + duotone halftone + eye strips ---------------- */
   const repeat = {
-    id: "repeat", name: "Repeat", th: "คำซ้ำเต็มพื้น ตัวคนดูโอโทน แถบตา", a: "#f0213f",
+    id: "repeat", cat: "color", name: "Repeat", th: "คำซ้ำเต็มพื้น ตัวคนดูโอโทน แถบตา", a: "#f0213f",
     fields: [{ k: "title", l: "คำที่ซ้ำ", d: "DENIM" }],
     draw(ctx, W, H, P, S, K) {
       const u = W / 1080, a = S.a, T = S.t;
@@ -223,7 +223,7 @@ const TEMPLATES = (() => {
 
   /* ---------------- 4. Frame: grey photo, tinted framed panel, vertical name ---------------- */
   const panel = {
-    id: "panel", name: "Frame", th: "พื้นเทา กรอบภาพโทนสี ชื่อแนวตั้ง", a: "#e2434f",
+    id: "panel", cat: "mag", name: "Frame", th: "พื้นเทา กรอบภาพโทนสี ชื่อแนวตั้ง", a: "#e2434f",
     fields: [
       { k: "name", g: 1 },
       { k: "title", l: "หัวเรื่อง", d: "NIGHT\nSHIFT", m: 1 },
@@ -273,7 +273,7 @@ const TEMPLATES = (() => {
 
   /* ---------------- 5. Zine: side column, vertical name, halftone portrait ---------------- */
   const zine = {
-    id: "zine", name: "Zine", th: "คอลัมน์ซ้าย ชื่อแนวตั้ง ภาพฮาล์ฟโทน", a: "#111111",
+    id: "zine", cat: "print", name: "Zine", th: "คอลัมน์ซ้าย ชื่อแนวตั้ง ภาพฮาล์ฟโทน", a: "#111111",
     fields: [
       { k: "title", l: "หัวคอลัมน์", d: "INDIGO" },
       { k: "name", g: 1 },
@@ -327,7 +327,7 @@ const TEMPLATES = (() => {
 
   /* ---------------- 6. Street: colour block behind, serif masthead ---------------- */
   const street = {
-    id: "street", name: "Street", th: "บล็อกสีหลังตัว หัวนิตยสารเซอริฟ", a: "#3a2cff",
+    id: "street", cat: "mag", name: "Street", th: "บล็อกสีหลังตัว หัวนิตยสารเซอริฟ", a: "#3a2cff",
     fields: [
       { k: "title", l: "หัวนิตยสาร", d: "FASHION" },
       { k: "kick", l: "ใต้หัว", d: "Denim Edition" },
@@ -403,7 +403,7 @@ const TEMPLATES = (() => {
 
   /* ---------------- 7. Profile: character sheet with detail crops ---------------- */
   const sheet = {
-    id: "sheet", name: "Profile", th: "การ์ดโปรไฟล์ มีรูปขยายรายละเอียด", a: "#1f3cff",
+    id: "sheet", cat: "mag", name: "Profile", th: "การ์ดโปรไฟล์ มีรูปขยายรายละเอียด", a: "#1f3cff",
     fields: [
       { k: "l1", l: "ชื่อบรรทัด 1", d: "MIDNIGHT" },
       { k: "l2", l: "ชื่อบรรทัด 2", d: "DENIM" },
@@ -482,7 +482,7 @@ const TEMPLATES = (() => {
 
   /* ---------------- 8. Grid: sliced photo, tinted cells ---------------- */
   const grid = {
-    id: "grid", name: "Grid", th: "ตาราง 3×3 สลับช่องสี คำบน-ล่าง", a: "#ff3d8b",
+    id: "grid", cat: "color", name: "Grid", th: "ตาราง 3×3 สลับช่องสี คำบน-ล่าง", a: "#ff3d8b",
     fields: [
       { k: "t1", l: "คำบน", d: "COOL" },
       { k: "t2", l: "คำล่าง", d: "SAVAGE" },
@@ -518,7 +518,7 @@ const TEMPLATES = (() => {
 
   /* ---------------- 9. Focus: blurred grey, sharp diamond window ---------------- */
   const focus = {
-    id: "focus", name: "Focus", th: "พื้นเบลอขาวดำ หน้าชัดในกรอบเพชร", a: "#111111",
+    id: "focus", cat: "film", name: "Focus", th: "พื้นเบลอขาวดำ หน้าชัดในกรอบเพชร", a: "#111111",
     fields: [
       { k: "title", l: "คำแนวตั้ง", d: "FOCUS" },
       { k: "kick", l: "มุมขวาบน", d: "MAKE ART OUT OF THE ORDINARY\nYOUR IMAGINATION HAS NO LIMITS", m: 1 },
@@ -565,7 +565,7 @@ const TEMPLATES = (() => {
 
   /* ---------------- 10. Blend: colour blocks multiplied over the photo ---------------- */
   const blend = {
-    id: "blend", name: "Blend", th: "บล็อกสีโปร่งทับภาพ คำใหญ่มุมขวา", a: "#7b3fe4",
+    id: "blend", cat: "color", name: "Blend", th: "บล็อกสีโปร่งทับภาพ คำใหญ่มุมขวา", a: "#7b3fe4",
     fields: [
       { k: "title", l: "คำใหญ่ขวาบน", d: "NOT\nMADE\nTO\nBLEND", m: 1 },
       { k: "kick", l: "ข้อความซ้ำ", d: "THE ART OF BEING DIFFERENT" },
@@ -622,14 +622,47 @@ const TEMPLATES = (() => {
   return [icon, motion, repeat, panel, zine, street, sheet, grid, focus, blend];
 })();
 
+// today as an old camera would print it: '26 12 18
+const filmDate = () => {
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  return `'${p(d.getFullYear() % 100)} ${p(d.getMonth() + 1)} ${p(d.getDate())}`;
+};
+
 // draw one poster; returns the main photo transform (for face picking)
+// S: {tpl, t (texts), a (accent), v (view), dots, font, fx: {grain, vig, leak, dust, spark, date, border}}
 function renderPoster(ctx, W, H, P, S) {
   const tp = TEMPLATES.find((x) => x.id === S.tpl) || TEMPLATES[0];
-  const f = P.face;
+  const f = P.face, fx = S.fx || {};
   const K = [P.id, P.ver, W, H, S.v.z, S.v.dx, S.v.dy, f.x, f.y, f.w, f.mx, f.my, S.dots, P.cut ? 1 : 0, tp.id].join("|") + "|";
-  ctx.save();
-  const t = tp.draw(ctx, W, H, P, { ...S, v: { z: S.v.z, dx: S.v.dx * W, dy: S.v.dy * W } }, K);
-  ctx.restore();
-  if (S.grain) FX.grain(ctx, W, H, 0.07);
+  // a white print border: draw the poster on its own canvas, then shrink it onto the paper
+  const bm = fx.border ? Math.round(W * 0.045) : 0;
+  const off = bm ? FX.cv(W, H) : null;
+  const c = off ? off.getContext("2d") : ctx;
+  const seed = [...tp.id].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+  let t;
+  c.save();
+  FX.useFont(S.font);
+  try {
+    t = tp.draw(c, W, H, P, { ...S, v: { z: S.v.z, dx: S.v.dx * W, dy: S.v.dy * W } }, K);
+  } finally {
+    FX.useFont(null);
+    c.restore();
+  }
+  if (fx.vig) FX.vignette(c, W, H, fx.vig);
+  if (fx.leak) FX.leak(c, W, H, fx.leak, seed);
+  if (fx.dust) FX.dust(c, W, H, seed + 1);
+  if (fx.spark) FX.sparkles(c, W, H, seed + 2);
+  if (fx.date) FX.stamp(c, W, H, filmDate());
+  if (off) {
+    const k = (W - 2 * bm) / W;
+    ctx.fillStyle = "#f8f6f1";
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(off, bm, bm, W - 2 * bm, H * k);
+    ctx.strokeStyle = "rgba(0,0,0,.08)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bm - 0.5, bm - 0.5, W - 2 * bm + 1, H * k + 1);
+    if (t) t = { x: bm + t.x * k, y: bm + t.y * k, s: t.s * k };
+  }
+  if (fx.grain) FX.grain(ctx, W, H, 0.14 * fx.grain);
   return t;
 }

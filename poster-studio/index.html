@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Poster Lab</title>
-<meta name="claude:search" content="A photo-to-poster editor: upload a portrait, pick one of ten magazine-cover styles (halftone, duotone, giant type behind the subject, motion smear, grid split, focus window) and type your own headline and captions. Background removal and face finding run in the browser. Export the finished poster as a PNG or JPG in 4:5, 9:16 or 1:1. Also called a cover maker, poster template editor or fashion edit maker.">
+<meta name="claude:search" content="A photo-to-poster editor: upload a portrait, pick one of 22 poster styles (magazine covers, halftone, duotone, pop art, neon, film still, riso print, glitch, collage, Y2K chrome, newspaper) and type your own headline and captions. Photo filters and adjustments, mirror, headline font choice, film grain, vignette, light leak, dust, date stamp, sparkles and a white print border. Background removal and face finding run in the browser. Export as PNG or JPG in 4:5, 3:4, 2:3, 9:16 or 1:1, up to 2160 px wide. Also called a cover maker, poster template editor or fashion edit maker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo+Narrow:wght@500;600;700&family=Big+Shoulders+Display:wght@300;800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;700&family=Noto+Serif+Thai:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo+Narrow:wght@500;600;700&family=Big+Shoulders+Display:wght@300;800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;700&family=Noto+Serif+Thai:wght@400;700&family=Permanent+Marker&family=Pacifico&family=Space+Mono:wght@400;700&family=Mali:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#f7f7f5,#0f1014);--ink:light-dark(#121214,#f1f1f3);--mute:light-dark(#5d5f66,#a5a7b0);
@@ -68,13 +68,20 @@ h2 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:auto}
 .prog[hidden]{display:none}
 .toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .toggle input{width:20px;height:20px;accent-color:var(--hot)}
-.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .st{padding:0;border:2px solid transparent;border-radius:10px;background:var(--card);overflow:hidden;text-align:left;display:flex;flex-direction:column}
+.st[hidden]{display:none}
 .st canvas{width:100%;height:auto;display:block;background:#ddd}
-.st span{display:block;padding:6px 8px 7px;font-size:13px;line-height:1.25}
-.st span b{display:block;font-size:14px}
-.st span i{font-style:normal;color:var(--mute);font-size:12.5px}
+.st span{display:block;padding:5px 7px 6px;font-size:13px;font-weight:600;line-height:1.2}
 .st[aria-pressed=true]{border-color:var(--hot)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.pill{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.pill:hover{border-color:var(--ink)}
+.pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pill .aa{font-size:18px;font-weight:400;line-height:1}
+.sub{font-size:13.5px;color:var(--mute);margin:14px 0 6px}
+.desc{margin:10px 0 0;font-size:14px}
+.desc b{margin-right:6px}
 label.f{display:block;margin-bottom:10px}
 label.f span{display:block;font-size:13.5px;color:var(--mute);margin-bottom:4px}
 label.f input,label.f textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);resize:vertical}
@@ -89,8 +96,9 @@ label.f input:focus,label.f textarea:focus{border-color:var(--acc);outline:none;
 .sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
 .sw label{width:40px;height:40px;border-radius:50%;overflow:hidden;position:relative;box-shadow:0 0 0 1px var(--line);background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
 .sw label input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
-.slider{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:15px}
-.slider input{flex:1;accent-color:var(--hot)}
+.slider{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:15px}
+.slider>span{flex:0 0 7.2em}
+.slider input{flex:1;accent-color:var(--hot);min-height:32px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
 .modal[hidden]{display:none}
 .modal .box{background:var(--card);border-radius:16px;padding:16px;max-width:min(520px,100%);max-height:100%;display:flex;flex-direction:column;gap:12px}
@@ -107,7 +115,7 @@ label.f input:focus,label.f textarea:focus{border-color:var(--acc);outline:none;
   .panel{overflow:visible}
   .frame{flex:none;height:min(66vh,560px);height:min(66svh,560px)}
   .panel{border-left:0}
-  .styles{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:116px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+  .styles{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:104px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
   .st{scroll-snap-align:start}
   .brand span{display:none}
 }
@@ -136,12 +144,15 @@ label.f input:focus,label.f textarea:focus{border-color:var(--acc);outline:none;
     <div class="bar">
       <div class="seg" id="aspect" role="group" aria-label="สัดส่วนภาพ">
         <button data-a="4:5" aria-pressed="true">4:5</button>
+        <button data-a="3:4" aria-pressed="false">3:4</button>
+        <button data-a="2:3" aria-pressed="false">2:3</button>
         <button data-a="9:16" aria-pressed="false">9:16</button>
         <button data-a="1:1" aria-pressed="false">1:1</button>
       </div>
       <label class="zoom">ซูม <input type="range" id="zoom" min="1" max="2.6" step="0.01" value="1"></label>
       <button class="chip" id="pick" aria-pressed="false">ตั้งจุดใบหน้า</button>
       <button class="chip" id="reset">จัดกลาง</button>
+      <button class="chip" id="shuffle" title="สุ่มสไตล์ สี และฟอนต์"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/></svg>สุ่ม</button>
     </div>
   </section>
 
@@ -156,17 +167,21 @@ label.f input:focus,label.f textarea:focus{border-color:var(--acc);outline:none;
       </div>
       <div class="status" id="status">ลากรูปมาวาง วางจากคลิปบอร์ด หรือกดช่อง + เพื่อเพิ่มรูป</div>
       <div class="prog" id="prog" hidden><i></i></div>
-      <p class="note">รูปของคุณอยู่ในเบราว์เซอร์นี้เท่านั้น ไม่ถูกอัปโหลดไปไหน ภาพที่ตัดพื้นหลังแล้วทำให้คำใหญ่อยู่หลังตัวคนได้ในสไตล์ Motion, Repeat และ Street อัปโหลดไฟล์ PNG ที่ตัดพื้นหลังมาแล้วก็ใช้ได้เลย</p>
+      <p class="note">รูปของคุณอยู่ในเบราว์เซอร์นี้เท่านั้น ไม่ถูกอัปโหลดไปไหน ภาพที่ตัดพื้นหลังแล้วทำให้คำใหญ่อยู่หลังตัวคนได้ในหลายสไตล์ เช่น Motion, Repeat, Street, Neon, Collage, Chrome และ Echo อัปโหลดไฟล์ PNG ที่ตัดพื้นหลังมาแล้วก็ใช้ได้เลย</p>
     </section>
 
     <section>
-      <h2>สไตล์ <small>10 แบบ</small></h2>
+      <h2>สไตล์ <small id="tplCount"></small></h2>
+      <div class="pills" id="cats" role="group" aria-label="หมวดสไตล์"></div>
       <div class="styles" id="styles"></div>
+      <p class="desc" id="tplDesc"></p>
     </section>
 
     <section>
       <h2>ข้อความ <small id="tplName"></small></h2>
       <div id="fields"></div>
+      <div class="sub">ฟอนต์หัวเรื่อง (เฉพาะสไตล์นี้)</div>
+      <div class="pills" id="fonts" role="group" aria-label="ฟอนต์หัวเรื่อง"></div>
       <button class="btn small" id="resetText">คืนค่าข้อความตัวอย่าง</button>
       <p class="note">ข้อความที่ใส่ไว้เป็นตัวอย่าง แก้เป็นชื่อและคำของคุณได้ ชื่อจะใช้ร่วมกันทุกสไตล์ พิมพ์ภาษาไทยได้</p>
       <div class="ai" id="ai" hidden>
@@ -178,11 +193,49 @@ label.f input:focus,label.f textarea:focus{border-color:var(--acc);outline:none;
     </section>
 
     <section>
-      <h2>สีและพื้นผิว</h2>
+      <h2>สี <small>เฉพาะสไตล์นี้</small></h2>
       <div class="sw" id="swatches"></div>
-      <div class="slider">จุดฮาล์ฟโทน <input type="range" id="dots" min="0.6" max="1.8" step="0.05" value="1"></div>
-      <div class="slider">ขนาดใบหน้า <input type="range" id="faceSize" min="0.06" max="0.6" step="0.005" value="0.2"></div>
-      <label class="toggle"><input type="checkbox" id="grain" checked> เกรนฟิล์ม</label>
+      <label class="slider"><span>จุดฮาล์ฟโทน</span><input type="range" id="dots" min="0.6" max="1.8" step="0.05" value="1"></label>
+    </section>
+
+    <section>
+      <h2>ปรับภาพ <small>เฉพาะรูปนี้</small></h2>
+      <div class="pills" id="looks" role="group" aria-label="ฟิลเตอร์"></div>
+      <label class="slider"><span>ความสว่าง</span><input type="range" id="adj-b" min="-0.6" max="0.6" step="0.01" value="0"></label>
+      <label class="slider"><span>คอนทราสต์</span><input type="range" id="adj-c" min="-0.6" max="0.8" step="0.01" value="0"></label>
+      <label class="slider"><span>ความสดของสี</span><input type="range" id="adj-s" min="-1" max="1" step="0.01" value="0"></label>
+      <label class="slider"><span>เย็น ↔ อุ่น</span><input type="range" id="adj-w" min="-1" max="1" step="0.01" value="0"></label>
+      <label class="slider"><span>ฟิล์มซีด</span><input type="range" id="adj-f" min="0" max="0.8" step="0.01" value="0"></label>
+      <label class="slider"><span>ขนาดใบหน้า</span><input type="range" id="faceSize" min="0.06" max="0.6" step="0.005" value="0.2"></label>
+      <div class="row">
+        <label class="toggle"><input type="checkbox" id="flip"> กลับด้านภาพ (ซ้าย-ขวา)</label>
+        <button class="btn small" id="resetAdj">ล้างการปรับ</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>เอฟเฟกต์ <small>ใช้กับทุกสไตล์</small></h2>
+      <label class="slider"><span>เกรนฟิล์ม</span><input type="range" id="fx-grain" min="0" max="1" step="0.01" value="0.5"></label>
+      <label class="slider"><span>ขอบมืด</span><input type="range" id="fx-vig" min="0" max="1" step="0.01" value="0"></label>
+      <label class="slider"><span>แสงรั่ว</span><input type="range" id="fx-leak" min="0" max="1" step="0.01" value="0"></label>
+      <div class="pills" id="fxToggles" role="group" aria-label="ของตกแต่ง" style="margin-top:14px">
+        <button class="pill" data-fx="border" aria-pressed="false">ขอบขาว</button>
+        <button class="pill" data-fx="dust" aria-pressed="false">ฝุ่นและรอยฟิล์ม</button>
+        <button class="pill" data-fx="spark" aria-pressed="false">ประกายวิ้ง</button>
+        <button class="pill" data-fx="date" aria-pressed="false">วันที่แบบกล้องฟิล์ม</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>ไฟล์ที่บันทึก</h2>
+      <div class="pills" id="expSize" role="group" aria-label="ขนาดไฟล์">
+        <button class="pill" data-hd="0" aria-pressed="true">กว้าง 1080 px</button>
+        <button class="pill" data-hd="1" aria-pressed="false">กว้าง 2160 px (คมชัดสูง)</button>
+      </div>
+      <div class="pills" id="expFmt" role="group" aria-label="ชนิดไฟล์">
+        <button class="pill" data-jpg="0" aria-pressed="true">PNG</button>
+        <button class="pill" data-jpg="1" aria-pressed="false">JPG (ไฟล์เล็กกว่า)</button>
+      </div>
     </section>
   </aside>
 </main>
@@ -199,6 +252,7 @@ label.f input:focus,label.f textarea:focus{border-color:var(--acc);outline:none;
 
 <script src="fx.js"></script>
 <script src="templates.js"></script>
+<script src="templates-extra.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

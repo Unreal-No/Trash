@@ -9,8 +9,26 @@
   };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  const ASPECT = { "4:5": 1350, "9:16": 1920, "1:1": 1080 };
-  const SWATCH = ["#d7262e", "#ff3d8b", "#ff6a1a", "#f2b705", "#0f8f6e", "#1f3cff", "#4338ff", "#7b3fe4", "#111111"];
+  const ASPECT = { "4:5": 1350, "3:4": 1440, "2:3": 1620, "9:16": 1920, "1:1": 1080 };
+  const SWATCH = ["#d7262e", "#ff3d8b", "#ff6a1a", "#f2b705", "#0f8f6e", "#00b3c7", "#1f3cff", "#4338ff", "#7b3fe4", "#111111"];
+  const CATS = [["all", "ทั้งหมด"], ["mag", "นิตยสาร"], ["print", "งานพิมพ์"], ["color", "สีจัด"], ["film", "ฟิล์มและแสง"], ["fun", "สนุก"]];
+  // headline font choices: key into FX.F, Thai label
+  const FONT_CHOICES = [["", "ตามสไตล์"], ["anton", "หนาแคบ"], ["archivo", "หนาเต็ม"], ["bodoni", "เซอริฟ"], ["thin", "สูงบาง"],
+    ["hand", "ปากกาเมจิก"], ["mono", "พิมพ์ดีด"], ["script", "ตัวเขียน"]];
+  // photo filters: preset values for the adjustment sliders
+  const LOOKS = [
+    { id: "none", n: "ปกติ", v: { b: 0, c: 0, s: 0, w: 0, f: 0 } },
+    { id: "vivid", n: "สดใส", v: { b: 0.02, c: 0.15, s: 0.45, w: 0.05, f: 0 } },
+    { id: "warm", n: "อบอุ่น", v: { b: 0.03, c: 0.05, s: 0.1, w: 0.55, f: 0 } },
+    { id: "cool", n: "โทนเย็น", v: { b: 0, c: 0.08, s: -0.05, w: -0.55, f: 0 } },
+    { id: "fade", n: "ฟิล์มเก่า", v: { b: 0.04, c: -0.2, s: -0.25, w: 0.25, f: 0.35 } },
+    { id: "bw", n: "ขาวดำ", v: { b: 0, c: 0.15, s: -1, w: 0, f: 0 } },
+    { id: "noir", n: "นัวร์", v: { b: -0.08, c: 0.55, s: -1, w: 0, f: 0 } },
+    { id: "pop", n: "ป๊อป", v: { b: 0.05, c: 0.35, s: 0.8, w: 0, f: 0 } },
+  ];
+  const ADJ0 = { b: 0, c: 0, s: 0, w: 0, f: 0, flip: 0 };
+  const FX0 = { grain: 0.5, vig: 0, leak: 0, dust: 0, spark: 0, date: 0, border: 0 };
+  const EXP0 = { hd: 0, jpg: 0 };
   const DEF_NAME = "MR. BLUE";
   // sample photos of the model; face = eye-line centre (x,y), face width w, mouth (mx,my); all 0..1 of the image
   const DEMOS = [
@@ -21,13 +39,24 @@
   ];
 
   /* ---------- state (everything but the images; saved and undoable) ---------- */
-  const fresh = () => ({ tpl: "icon", aspect: "4:5", photo: "d1", texts: { _g: { name: DEF_NAME } }, accent: {}, views: {}, faces: {}, nocut: {}, dots: 1, grain: true });
+  const fresh = () => ({
+    tpl: "icon", aspect: "4:5", photo: "d1", texts: { _g: { name: DEF_NAME } }, accent: {}, fonts: {}, views: {}, faces: {}, nocut: {}, adj: {},
+    dots: 1, fx: { ...FX0 }, exp: { ...EXP0 },
+  });
   let S = fresh();
   const KEY = "posterlab.v1";
   const merge = (d) => {
     const b = fresh();
     if (!d || typeof d !== "object") return b;
     for (const k of Object.keys(b)) if (d[k] != null && typeof d[k] === typeof b[k]) b[k] = d[k];
+    const nums = (o, v) => {
+      const r = { ...o };
+      if (v && typeof v === "object") for (const k of Object.keys(o)) if (typeof v[k] === "number" && isFinite(v[k])) r[k] = v[k];
+      return r;
+    };
+    b.fx = nums(FX0, d.fx);
+    if (!d.fx && d.grain === false) b.fx.grain = 0;
+    b.exp = nums(EXP0, d.exp);
     if (!ASPECT[b.aspect]) b.aspect = "4:5";
     if (!TEMPLATES.some((t) => t.id === b.tpl)) b.tpl = "icon";
     return b;
@@ -55,11 +84,40 @@
     (S.texts[k] ||= {})[f.k] = v;
   };
   const accentOf = (t) => S.accent[t.id] || t.a;
-  const pv = (P) => ({ ...P, face: faceOf(P), cut: S.nocut[P.id] ? null : P.cut });
+  const adjOf = (P) => ({ ...ADJ0, ...(S.adj[P.id] || {}) });
+  // the photo with its filter / adjustments / mirror applied, cached per photo
+  const look = (P) => {
+    const a = adjOf(P), key = [a.b, a.c, a.s, a.w, a.f, a.flip].join(",");
+    if (P._look && P._look.key === key && P._look.ver === P.ver) return P._look;
+    const plain = !a.b && !a.c && !a.s && !a.w && !a.f;
+    const fix = (c) => {
+      if (!c) return c;
+      let o = plain ? c : FX.adjust(c, a);
+      if (a.flip) {
+        const m = FX.cv(o.width, o.height), x = m.getContext("2d");
+        x.translate(o.width, 0);
+        x.scale(-1, 1);
+        x.drawImage(o, 0, 0);
+        o = m;
+      }
+      return o;
+    };
+    P._look = { key, ver: P.ver, img: fix(P.img), cut: fix(P.cut) };
+    return P._look;
+  };
+  // face as the poster sees it (mirrored with the photo)
+  const shownFace = (P) => {
+    const f = faceOf(P);
+    return adjOf(P).flip ? { ...f, x: 1 - f.x, mx: 1 - (f.mx ?? f.x) } : f;
+  };
+  const pv = (P) => {
+    const L = look(P);
+    return { ...P, img: L.img, cut: S.nocut[P.id] ? null : L.cut, face: shownFace(P), ver: P.ver + "~" + L.key };
+  };
   const opts = (P, t) => {
     const tx = {};
     for (const f of t.fields) tx[f.k] = getText(t, f);
-    return { tpl: t.id, t: tx, a: accentOf(t), v: viewOf(P, t), dots: S.dots, grain: S.grain };
+    return { tpl: t.id, t: tx, a: accentOf(t), v: viewOf(P, t), dots: S.dots, font: S.fonts[t.id] || "", fx: S.fx };
   };
 
   /* ---------- history ---------- */
@@ -181,23 +239,38 @@
     if (frac != null) p.firstElementChild.style.width = Math.round(frac * 100) + "%";
   };
 
+  let cat = "all";
+  const renderCats = () => {
+    const box = $("cats");
+    box.textContent = "";
+    for (const [id, label] of CATS) {
+      const n = id === "all" ? TEMPLATES.length : TEMPLATES.filter((t) => t.cat === id).length;
+      const b = el("button", "pill");
+      b.textContent = `${label} ${n}`;
+      b.setAttribute("aria-pressed", String(id === cat));
+      b.addEventListener("click", () => {
+        cat = id;
+        renderCats();
+        for (const t of TEMPLATES) $("st-" + t.id).hidden = cat !== "all" && t.cat !== cat;
+      });
+      box.append(b);
+    }
+  };
   const renderStyles = () => {
     const box = $("styles");
     box.textContent = "";
+    $("tplCount").textContent = TEMPLATES.length + " แบบ";
     for (const t of TEMPLATES) {
       const b = el("button", "st");
       b.id = "st-" + t.id;
+      b.title = t.th;
       b.setAttribute("aria-pressed", String(t.id === S.tpl));
       const c = el("canvas");
       c.width = 240;
       c.height = 300;
       thumbs[t.id] = c;
       const s = el("span");
-      const n = el("b");
-      n.textContent = t.name;
-      const d = el("i");
-      d.textContent = t.th;
-      s.append(n, d);
+      s.textContent = t.name;
       b.append(c, s);
       b.addEventListener("click", () => {
         S.tpl = t.id;
@@ -206,6 +279,74 @@
       });
       box.append(b);
     }
+    renderCats();
+  };
+  const renderFonts = () => {
+    const t = tpl(), on = S.fonts[t.id] || "";
+    const box = $("fonts");
+    box.textContent = "";
+    for (const [k, label] of FONT_CHOICES) {
+      const b = el("button", "pill");
+      if (k) {
+        const aa = el("span", "aa");
+        aa.textContent = "Aa";
+        aa.style.fontFamily = FX.F[k];
+        b.append(aa);
+      }
+      b.append(label);
+      b.setAttribute("aria-pressed", String(k === on));
+      b.addEventListener("click", () => {
+        if (k) S.fonts[t.id] = k;
+        else delete S.fonts[t.id];
+        commit();
+        renderFonts();
+        draw();
+        thumbsSoon(t);
+      });
+      box.append(b);
+    }
+  };
+  const ADJ_KEYS = ["b", "c", "s", "w", "f"];
+  const renderLooks = () => {
+    const P = cur(), a = P ? adjOf(P) : ADJ0;
+    const box = $("looks");
+    box.textContent = "";
+    for (const L of LOOKS) {
+      const b = el("button", "pill");
+      b.textContent = L.n;
+      b.disabled = !P;
+      b.setAttribute("aria-pressed", String(ADJ_KEYS.every((k) => Math.abs(a[k] - L.v[k]) < 0.005)));
+      b.addEventListener("click", () => {
+        const Q = cur();
+        if (!Q) return;
+        S.adj[Q.id] = { ...L.v, flip: adjOf(Q).flip };
+        commit();
+        syncAdj();
+        draw();
+        thumbsSoon();
+      });
+      box.append(b);
+    }
+  };
+  const syncAdj = () => {
+    const P = cur(), a = P ? adjOf(P) : ADJ0;
+    for (const k of ADJ_KEYS) $("adj-" + k).value = a[k];
+    $("flip").checked = !!a.flip;
+    if (P) $("faceSize").value = faceOf(P).w;
+    renderLooks();
+  };
+  const syncFx = () => {
+    for (const k of ["grain", "vig", "leak"]) $("fx-" + k).value = S.fx[k];
+    for (const b of $("fxToggles").children) b.setAttribute("aria-pressed", String(!!S.fx[b.dataset.fx]));
+    for (const b of $("expSize").children) b.setAttribute("aria-pressed", String(+b.dataset.hd === S.exp.hd));
+    for (const b of $("expFmt").children) b.setAttribute("aria-pressed", String(+b.dataset.jpg === S.exp.jpg));
+  };
+  const renderDesc = () => {
+    const t = tpl(), d = $("tplDesc");
+    d.textContent = "";
+    const b = el("b");
+    b.textContent = t.name;
+    d.append(b, t.th);
   };
 
   const renderFields = () => {
@@ -298,6 +439,8 @@
         x.addEventListener("click", (e) => {
           e.stopPropagation();
           photos.splice(photos.indexOf(P), 1);
+          for (const m of [S.adj, S.faces, S.nocut]) delete m[P.id];
+          for (const k of Object.keys(S.views)) if (k.startsWith(P.id + ":")) delete S.views[k];
           if (S.photo === P.id) S.photo = photos[0]?.id || "";
           commit();
           syncAll();
@@ -320,7 +463,7 @@
     const cb = $("cutBtn");
     cb.disabled = !P || !!P.cut || busy || mpBroken;
     cb.textContent = P?.cut ? "ตัดพื้นหลังแล้ว" : mpBroken ? "ตัดพื้นหลังอัตโนมัติไม่ได้ในหน้านี้" : "ตัดพื้นหลังอัตโนมัติ";
-    if (P) $("faceSize").value = faceOf(P).w;
+    syncAdj();
   };
 
   const syncAll = (photosToo = true) => {
@@ -331,9 +474,11 @@
     const P = cur();
     $("zoom").value = P ? viewOf(P, tpl()).z : 1;
     $("dots").value = S.dots;
-    $("grain").checked = S.grain;
     renderFields();
+    renderFonts();
     renderSwatches();
+    renderDesc();
+    syncFx();
     syncPhotoControls();
     draw();
     if (photosToo) thumbsSoon();
@@ -697,10 +842,11 @@
     if (!P || !lastT) return;
     const r = cv.getBoundingClientRect();
     const x = (e.clientX - r.left) * scale(), y = (e.clientY - r.top) * scale();
-    const f = faceOf(P);
+    const f = shownFace(P), flip = adjOf(P).flip;
     const ix = clamp((x - lastT.x) / lastT.s / P.w, 0, 1), iy = clamp((y - lastT.y) / lastT.s / P.h, 0, 1);
-    const mx = (f.mx ?? f.x) - f.x;
-    S.faces[P.id] = { x: +ix.toFixed(4), y: +iy.toFixed(4), w: f.w, mx: +clamp(ix + mx, 0, 1).toFixed(4), my: +clamp(iy + (f.my - f.y), 0, 1).toFixed(4) };
+    const mx = clamp(ix + (f.mx ?? f.x) - f.x, 0, 1), my = clamp(iy + (f.my - f.y), 0, 1);
+    // store in the photo's own (unmirrored) coordinates
+    S.faces[P.id] = { x: +(flip ? 1 - ix : ix).toFixed(4), y: +iy.toFixed(4), w: f.w, mx: +(flip ? 1 - mx : mx).toFixed(4), my: +my.toFixed(4) };
     setPick(false);
     commit();
     draw();
@@ -809,11 +955,78 @@
     commitSoon();
     thumbsSoon();
   });
-  $("grain").addEventListener("change", (e) => {
-    S.grain = e.target.checked;
+  for (const k of ADJ_KEYS)
+    $("adj-" + k).addEventListener("input", (e) => {
+      const P = cur();
+      if (!P) return;
+      S.adj[P.id] = { ...adjOf(P), [k]: +e.target.value };
+      renderLooks();
+      draw();
+      commitSoon();
+      thumbsSoon();
+    });
+  $("flip").addEventListener("change", (e) => {
+    const P = cur();
+    if (!P) return;
+    S.adj[P.id] = { ...adjOf(P), flip: e.target.checked ? 1 : 0 };
     commit();
     draw();
     thumbsSoon();
+  });
+  $("resetAdj").addEventListener("click", () => {
+    const P = cur();
+    if (!P) return;
+    delete S.adj[P.id];
+    commit();
+    syncAdj();
+    draw();
+    thumbsSoon();
+  });
+  for (const k of ["grain", "vig", "leak"])
+    $("fx-" + k).addEventListener("input", (e) => {
+      S.fx[k] = +e.target.value;
+      draw();
+      commitSoon();
+      thumbsSoon();
+    });
+  $("fxToggles").addEventListener("click", (e) => {
+    const k = e.target.closest("button")?.dataset.fx;
+    if (!k) return;
+    S.fx[k] = S.fx[k] ? 0 : 1;
+    commit();
+    syncFx();
+    draw();
+    thumbsSoon();
+  });
+  $("expSize").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    S.exp.hd = +b.dataset.hd;
+    commit();
+    syncFx();
+  });
+  $("expFmt").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    S.exp.jpg = +b.dataset.jpg;
+    commit();
+    syncFx();
+  });
+  // shuffle: another style, often a new colour, sometimes a new headline font
+  const any = (a) => a[(Math.random() * a.length) | 0];
+  $("shuffle").addEventListener("click", () => {
+    const pool = TEMPLATES.filter((t) => t.id !== S.tpl && (cat === "all" || t.cat === cat));
+    const t = any(pool.length ? pool : TEMPLATES);
+    S.tpl = t.id;
+    if (Math.random() < 0.6) S.accent[t.id] = any(SWATCH.filter((c) => c !== t.a));
+    else delete S.accent[t.id];
+    if (Math.random() < 0.3) S.fonts[t.id] = any(FONT_CHOICES.slice(1))[0];
+    else delete S.fonts[t.id];
+    commit();
+    syncAll(false);
+    thumbsSoon(t);
+    $("st-" + t.id)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    toast("สุ่มได้สไตล์ " + t.name + " (กดย้อนกลับได้)");
   });
   $("useCut").addEventListener("change", (e) => {
     const P = cur();
@@ -862,11 +1075,13 @@
     const btn = $("save");
     btn.disabled = true;
     try {
-      const H = ASPECT[S.aspect];
-      const c = FX.cv(1080, H);
-      renderPoster(c.getContext("2d"), 1080, H, pv(P), { ...opts(P, tpl()), tpl: S.tpl });
-      const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-      const name = `poster-${tpl().name.toLowerCase()}-${S.aspect.replace(":", "x")}.png`;
+      const k = S.exp.hd ? 2 : 1, jpg = !!S.exp.jpg;
+      const W = 1080 * k, H = ASPECT[S.aspect] * k;
+      const c = FX.cv(W, H);
+      renderPoster(c.getContext("2d"), W, H, pv(P), { ...opts(P, tpl()), tpl: S.tpl });
+      const blob = await new Promise((r) => c.toBlob(r, jpg ? "image/jpeg" : "image/png", 0.92));
+      if (!blob) throw new Error("toBlob");
+      const name = `poster-${tpl().name.toLowerCase()}-${S.aspect.replace(":", "x")}${k > 1 ? "-hd" : ""}.${jpg ? "jpg" : "png"}`;
       const dl = await Promise.race([dlP, new Promise((r) => setTimeout(() => r(null), 1500))]);
       if (dl) {
         try {
@@ -892,6 +1107,9 @@
       sheetURL = URL.createObjectURL(blob);
       $("sheetImg").src = sheetURL;
       $("sheet").hidden = false;
+    } catch (e) {
+      console.error(e);
+      toast("บันทึกไม่สำเร็จ ลองขนาด 1080 px หรือไฟล์ JPG");
     } finally {
       btn.disabled = false;
     }
@@ -966,7 +1184,8 @@
   /* ---------- boot ---------- */
   const FONTS = ["400 40px Anton", "400 40px 'Archivo Black'", "600 40px 'Archivo Narrow'", "700 40px 'Archivo Narrow'",
     "300 40px 'Big Shoulders Display'", "400 40px 'Bodoni Moda'", "italic 500 40px 'Bodoni Moda'", "500 40px 'Bodoni Moda'",
-    "600 40px 'Bodoni Moda'", "700 40px 'Bodoni Moda'", "800 40px 'Bodoni Moda'", "500 40px Kanit", "400 40px 'Noto Serif Thai'", "600 40px 'IBM Plex Sans Thai'"];
+    "600 40px 'Bodoni Moda'", "700 40px 'Bodoni Moda'", "800 40px 'Bodoni Moda'", "500 40px Kanit", "400 40px 'Noto Serif Thai'", "600 40px 'IBM Plex Sans Thai'",
+    "400 40px 'Permanent Marker'", "400 40px Pacifico", "400 40px 'Space Mono'", "700 40px 'Space Mono'", "500 40px Mali", "800 40px 'Big Shoulders Display'"];
   const fontsReady = Promise.race([
     Promise.all(FONTS.map((f) => document.fonts.load(f, "AZกข").catch(() => null))),
     new Promise((r) => setTimeout(r, 5000)),
