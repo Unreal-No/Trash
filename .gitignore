@@ -1,0 +1,4 @@
+# personal sample photos stay out of this public repo
+poster-studio/demo/
+# MediaPipe runtime and models (download with poster-studio/fetch-mediapipe.sh)
+poster-studio/mp/
